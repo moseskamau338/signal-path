@@ -244,3 +244,8 @@ input[type=range].v{writing-mode:vertical-lr;direction:rtl;width:30px;height:170
 @media print{.top,.noprint,.toast{display:none!important}body{background:#fff}main{padding:0}.cert{box-shadow:none;margin:0 auto}}
 
 .panel > h3 + canvas,.panel > h3 + .geq{margin-top:16px}
+
+.bend{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5;cursor:move;touch-action:none;opacity:.6;transition:opacity .15s}
+.bend:hover,.bend.set{opacity:1}
+.bend.set{fill:var(--ink)}
+.bench.probing .bend{display:none}

@@ -152,11 +152,11 @@
   /* ---- Bench UI ---- */
   SP.wiring = { mount(root, cfg) {
     const devs = cfg.devices.map((d) => Object.assign({}, d)), cables = (cfg.cables || []).map((c) => JSON.parse(JSON.stringify(c)));
-    let armed = null, drag = null, live = null, loopH = null, hintI = 0, seq = devs.length, probe = false;
+    let armed = null, drag = null, live = null, loopH = null, hintI = 0, seq = devs.length, probe = false, lastTap = {};
     const W = 1100, H = cfg.height || 600;
     const gDev = s('g'), gCab = s('g'), gPort = s('g'), tmp = s('path', { class: 'cable tmp' });
     const svg = s('svg', { class: 'bench', viewBox: `0 0 ${W} ${H}`, role: 'application', 'aria-label': 'Wiring bench. Drag from one socket to another to connect a cable.' }, gDev, gCab, tmp, gPort);
-    const status = h('div', { class: 'status', 'aria-live': 'polite' }, 'Drag from one socket to another to plug in a cable. On a touch screen, tap one socket and then the other.');
+    const status = h('div', { class: 'status', 'aria-live': 'polite' }, 'Drag from one socket to another to plug in a cable (on a touch screen, tap one socket and then the other). Drag the small dot on a cable to route it tidily.');
     const report = h('div', { 'aria-live': 'polite' });
     const say = (msg, cls) => { status.textContent = msg; status.className = 'status ' + (cls || ''); };
     const dev = (id) => devs.find((d) => d.id === id);
@@ -164,7 +164,14 @@
     const pos = (ref) => { const d = dev(ref.dev), p = port(ref); return { x: d.x + p.x, y: d.y + p.y }; };
     const busy = (ref) => cables.some((c) => (c.from.dev === ref.dev && c.from.port === ref.port) || (c.to.dev === ref.dev && c.to.port === ref.port));
     const same = (a, b) => a && b && a.dev === b.dev && a.port === b.port;
-    const curve = (a, b) => { const sag = 36 + Math.hypot(a.x - b.x, a.y - b.y) * 0.16; return `M${a.x} ${a.y}C${a.x} ${a.y + sag} ${b.x} ${b.y + sag} ${b.x} ${b.y}`; };
+    const sagOf = (a, b) => 36 + Math.hypot(a.x - b.x, a.y - b.y) * 0.16;
+    /* The point a cable passes through at its middle: its natural droop, or wherever the user dragged it. */
+    const mid = (a, b, bend) => (bend ? { x: (a.x + b.x) / 2 + bend.x, y: (a.y + b.y) / 2 + bend.y } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 0.75 * sagOf(a, b) });
+    const curve = (a, b, bend) => {
+      if (!bend) { const sag = sagOf(a, b); return `M${a.x} ${a.y}C${a.x} ${a.y + sag} ${b.x} ${b.y + sag} ${b.x} ${b.y}`; }
+      const m = mid(a, b, bend); return `M${a.x} ${a.y}Q${2 * m.x - (a.x + b.x) / 2} ${2 * m.y - (a.y + b.y) / 2} ${b.x} ${b.y}`;
+    };
+    const persist = () => { if (cfg.onChange) cfg.onChange({ devices: devs.map(({ _in, ...d }) => d), cables }); };
     const changed = () => { live = null; stopLoop(); report.textContent = ''; if (cfg.onChange) cfg.onChange({ devices: devs.map(({ _in, ...d }) => d), cables }); };
     function stopLoop() { if (loopH) { loopH.stop(); loopH = null; } }
     SP.cleanup.push(stopLoop);
@@ -185,9 +192,10 @@
         }
       }
       cables.forEach((c, i) => {
-        const d = curve(pos(c.from), pos(c.to)), lv = port(c.from).level;
+        const A = pos(c.from), B = pos(c.to), d = curve(A, B, c.bend), lv = port(c.from).level, m = mid(A, B, c.bend);
         gCab.append(s('path', { class: 'cable-hit', d, 'data-i': i }, s('title', {}, 'Unplug this cable')), s('path', { class: 'cable ' + lv, d }));
         if (live && live.out[c.from.dev + ':' + c.from.port]) gCab.append(s('path', { class: 'pulse', d }));
+        gPort.append(s('circle', { class: 'bend' + (c.bend ? ' set' : ''), cx: m.x, cy: m.y, r: 6.5, 'data-i': i }, s('title', {}, 'Drag to reroute this cable. Double-click to let it hang naturally again.')));
       });
     }
 
@@ -206,7 +214,8 @@
 
     const loc = (e) => { const m = svg.getScreenCTM().inverse(); return { x: e.clientX * m.a + m.e, y: e.clientY * m.d + m.f }; };
     svg.addEventListener('pointerdown', (e) => {
-      const t = e.target, pe = t.closest('.port');
+      const t = e.target, pe = t.closest('.port'), be = t.closest('.bend');
+      if (be && !probe) { e.preventDefault(); drag = { bend: cables[+be.dataset.i], moved: false }; svg.setPointerCapture(e.pointerId); return; }
       if (pe) {
         e.preventDefault(); const ref = { dev: pe.dataset.dev, port: pe.dataset.port };
         if (probe) return describe(ref);
@@ -222,11 +231,18 @@
     });
     svg.addEventListener('pointermove', (e) => {
       if (!drag) return; const p = loc(e);
+      if (drag.bend) { const A = pos(drag.bend.from), B = pos(drag.bend.to); drag.bend.bend = { x: Math.max(8, Math.min(W - 8, p.x)) - (A.x + B.x) / 2, y: Math.max(8, Math.min(H - 8, p.y)) - (A.y + B.y) / 2 }; drag.moved = true; draw(); return; }
       if (drag.cable) { if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 8) drag.moved = true; if (drag.moved) tmp.setAttribute('d', curve(pos(drag.cable), p)); }
       else { const g = GEAR[drag.d.kind]; drag.d.x = Math.max(4, Math.min(W - g.w - 4, p.x - drag.dx)); drag.d.y = Math.max(4, Math.min(H - g.h - 24, p.y - drag.dy)); drag.movedDev = true; draw(); }
     });
     const end = (e) => {
       if (!drag) return; const dg = drag; drag = null; tmp.removeAttribute('d');
+      if (dg.bend) {
+        const now = Date.now();
+        if (dg.moved) { persist(); say('Cable rerouted. Double-click its handle to let it hang naturally again.'); }
+        else if (lastTap.c === dg.bend && now - lastTap.t < 400) { delete dg.bend.bend; persist(); draw(); say('Cable is hanging naturally again.'); }
+        lastTap = { c: dg.bend, t: dg.moved ? 0 : now }; return;
+      }
       if (dg.cable) {
         const el = document.elementFromPoint(e.clientX, e.clientY), pe = el && el.closest && el.closest('.port');
         const ref = pe && { dev: pe.dataset.dev, port: pe.dataset.port };
@@ -236,6 +252,7 @@
       draw();
     };
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+
 
     function describe(ref) {
       const out = simulate(devs, cables), p = port(ref), x = p.dir === 'out' ? out[ref.dev + ':' + ref.port] : dev(ref.dev)._in[p.id];
@@ -262,6 +279,7 @@
       h('button', { class: 'btn primary', type: 'button', onclick: test }, SP.icon('play'), 'Power on and test'),
       h('button', { class: 'btn', type: 'button', onclick: () => { if (cfg.onUnplug) cfg.onUnplug(cables.length); cables.length = 0; armed = null; say('All cables removed.'); changed(); draw(); } }, 'Unplug everything'),
       h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onclick: (e) => { probe = !probe; armed = null; e.currentTarget.setAttribute('aria-pressed', String(probe)); e.currentTarget.classList.toggle('on', probe); svg.classList.toggle('probing', probe); say(probe ? 'Probe is on. Tap any socket to see whether signal is present there. Tap Probe again to go back to cabling.' : 'Probe is off. Back to cabling.'); draw(); } }, 'Probe'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { cables.forEach((c) => delete c.bend); persist(); draw(); say('All cables are hanging naturally again.'); } }, 'Reset cable routes'),
       cfg.hints ? h('button', { class: 'btn', type: 'button', onclick: () => { say('Hint: ' + cfg.hints[hintI % cfg.hints.length]); hintI++; if (cfg.onHint) cfg.onHint(); } }, 'Hint') : null,
       status);
     if (cfg.sandbox) {
