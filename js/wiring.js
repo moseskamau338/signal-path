@@ -6,9 +6,10 @@
   const merge = (list) => {
     list = list.filter(Boolean); if (!list.length) return null;
     const src = new Set(); list.forEach((x) => x.src.forEach((v) => src.add(v)));
-    return { src, band: list.every((x) => x.band === list[0].band) ? list[0].band : 'full', weak: list.every((x) => x.weak) };
+    const via = new Set(); list.forEach((x) => (x.via || []).forEach((v) => via.add(v)));
+    return { src, band: list.every((x) => x.band === list[0].band) ? list[0].band : 'full', weak: list.every((x) => x.weak), via };
   };
-  const filt = (x, band) => (!x || (x.band !== 'full' && x.band !== band) ? null : { src: x.src, band, weak: x.weak });
+  const filt = (x, band) => (!x || (x.band !== 'full' && x.band !== band) ? null : { src: x.src, band, weak: x.weak, via: x.via });
   const source = (d, _, g) => Object.fromEntries(g.ports.map((p) => [p.id, { src: new Set([d.id]), band: 'full', weak: false }]));
   const thru = (pairs) => (d, ins) => Object.fromEntries(pairs.map(([a, b]) => [b, ins[a]]));
   const letters = ['A', 'B', 'C', 'D'];
@@ -21,7 +22,7 @@
       name: 'Mixer, 6 channel', group: 'Mixing', w: 340, h: 176, art: 'mixer',
       ports: [0, 1, 2, 3, 4, 5].map((i) => P('ch' + (i + 1), 'CH ' + (i + 1), 'in', 'combo', 'any', 30 + i * 38, 38))
         .concat([P('mainL', 'MAIN L', 'out', 'xlr', 'line', 272, 38), P('mainR', 'MAIN R', 'out', 'xlr', 'line', 312, 38), P('aux', 'AUX', 'out', 'trs', 'line', 292, 104)]),
-      route(d, ins) { const m = merge(Object.values(ins)); const o = m && { src: m.src, band: m.band, weak: false }; return { mainL: o, mainR: o, aux: o }; },
+      route(d, ins) { const m = merge(Object.values(ins)); const o = m && { src: m.src, band: m.band, weak: false, via: m.via }; return { mainL: o, mainR: o, aux: o }; },
     },
     eq: {
       name: 'Graphic equaliser', group: 'Processing', w: 240, h: 78, art: 'rack', route: thru([['inA', 'outA'], ['inB', 'outB']]),
@@ -67,7 +68,8 @@
       a.push(line(12, 8, 12, g.h - 8), line(g.w - 12, 8, g.w - 12, g.h - 8));
       [18, g.h - 18].forEach((y) => a.push(s('circle', { class: 'art', cx: 6, cy: y, r: 2 }), s('circle', { class: 'art', cx: g.w - 6, cy: y, r: 2 })));
       if (g.art === 'amp') for (let i = 0; i < 5; i++) a.push(line(g.w / 2 - 22 + i * 7, 70, g.w / 2 - 22 + i * 7, 80));
-      else for (let x = 28; x < g.w - 24; x += 22) a.push(knob(x, g.h - 13, 4));
+      else if (g.h >= 78) for (let x = 28; x < g.w - 24; x += 22) a.push(knob(x, g.h - 13, 4));
+      else a.push(s('rect', { class: 'art', x: 26, y: 22, width: 62, height: 22, rx: 3 }), line(34, 38, 34, 30), line(42, 38, 42, 27), line(50, 38, 50, 33));
     }
     if (g.art === 'mixer') for (let i = 0; i < 6; i++) { const x = 30 + i * 38; a.push(knob(x, 74), knob(x, 94), s('rect', { class: 'art', x: x - 3, y: 110, width: 6, height: 52, rx: 3 }), s('rect', { class: 'art fill', x: x - 8, y: 128 + (i % 3) * 6, width: 16, height: 9, rx: 2 })); }
     if (g.art === 'mixer') a.push(s('rect', { class: 'art', x: 262, y: 124, width: 60, height: 38, rx: 3 }), line(272, 152, 272, 136), line(282, 152, 282, 130), line(292, 152, 292, 140), line(302, 152, 302, 133), line(312, 152, 312, 144));
@@ -93,13 +95,13 @@
         for (const p of g.ports) {
           if (p.dir !== 'in') continue;
           const c = cables.find((c) => c.to.dev === d.id && c.to.port === p.id);
-          let x = c ? out[c.from.dev + ':' + c.from.port] : null;
-          if (x && port(c.from).level === 'mic' && p.level === 'line') x = { src: x.src, band: x.band, weak: true };
+          let x = c && !c.dead ? out[c.from.dev + ':' + c.from.port] : null;
+          if (x && port(c.from).level === 'mic' && p.level === 'line') x = Object.assign({}, x, { weak: true });
           ins[p.id] = x || null;
         }
         d._in = ins;
         const o = g.route(d, ins, g) || {};
-        for (const k in o) out[d.id + ':' + k] = o[k];
+        for (const k in o) out[d.id + ':' + k] = o[k] && Object.assign({}, o[k], { via: new Set([...(o[k].via || []), d.id, d.id + ':' + k]) });
       }
     }
     return out;
@@ -129,6 +131,7 @@
       if (miss.length) issues.push(nm + ' is working, but it cannot hear: ' + miss.map(nameOf).join(', ') + '.');
       playing.push(d.id);
     }
+    for (const r of opts.rules || []) { const d = devs.find((x) => x.id === r.dev), x = d && d._in.in; if (!x) continue; const has = x.via.has(r.via); if (r.not ? has : !has) issues.push(r.msg); }
     for (const d of devs) {
       const g = GEAR[d.kind]; if (!g.amp) continue;
       for (const p of g.ports) {
@@ -149,7 +152,7 @@
   /* ---- Bench UI ---- */
   SP.wiring = { mount(root, cfg) {
     const devs = cfg.devices.map((d) => Object.assign({}, d)), cables = (cfg.cables || []).map((c) => JSON.parse(JSON.stringify(c)));
-    let armed = null, drag = null, live = null, loopH = null, hintI = 0, seq = devs.length;
+    let armed = null, drag = null, live = null, loopH = null, hintI = 0, seq = devs.length, probe = false;
     const W = 1100, H = cfg.height || 600;
     const gDev = s('g'), gCab = s('g'), gPort = s('g'), tmp = s('path', { class: 'cable tmp' });
     const svg = s('svg', { class: 'bench', viewBox: `0 0 ${W} ${H}`, role: 'application', 'aria-label': 'Wiring bench. Drag from one socket to another to connect a cable.' }, gDev, gCab, tmp, gPort);
@@ -206,11 +209,12 @@
       const t = e.target, pe = t.closest('.port');
       if (pe) {
         e.preventDefault(); const ref = { dev: pe.dataset.dev, port: pe.dataset.port };
+        if (probe) return describe(ref);
         if (armed && !same(armed, ref)) { const a = armed; armed = null; connect(a, ref); draw(); return; }
         if (busy(ref)) return say('That socket already has a cable. Click the cable to unplug it.', 'bad');
         drag = { cable: ref, moved: false, start: loc(e) }; svg.setPointerCapture(e.pointerId); return;
       }
-      const ce = t.closest('.cable-hit'); if (ce) { cables.splice(+ce.dataset.i, 1); say('Cable unplugged.'); changed(); draw(); return; }
+      const ce = t.closest('.cable-hit'); if (ce) { cables.splice(+ce.dataset.i, 1); if (cfg.onUnplug) cfg.onUnplug(1); say('Cable unplugged.'); changed(); draw(); return; }
       const xe = t.closest('.dev-x');
       if (xe) { const id = xe.dataset.id; for (let i = cables.length; i--;) if (cables[i].from.dev === id || cables[i].to.dev === id) cables.splice(i, 1); devs.splice(devs.indexOf(dev(id)), 1); armed = null; changed(); draw(); return; }
       const de = t.closest('.dev');
@@ -233,6 +237,14 @@
     };
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 
+    function describe(ref) {
+      const out = simulate(devs, cables), p = port(ref), x = p.dir === 'out' ? out[ref.dev + ':' + ref.port] : dev(ref.dev)._in[p.id];
+      const where = nameOf(dev(ref.dev)) + ' ' + p.label;
+      if (cfg.onProbe) cfg.onProbe();
+      if (!x) return say('Probe on ' + where + ': no signal here.', 'bad');
+      const names = [...x.src].map((id) => nameOf(dev(id))).join(', ');
+      say('Probe on ' + where + ': signal present from ' + names + ' (' + (x.weak ? 'far too weak, mic level into a line input' : x.band === 'low' ? 'bass only' : x.band === 'high' ? 'mids and highs only' : 'full range') + ').', 'ok');
+    }
     function test() {
       stopLoop(); const r = evaluate(devs, cables, cfg); live = r; draw();
       const ok = !r.issues.length;
@@ -248,7 +260,8 @@
 
     const bar = h('div', { class: 'bench-bar' },
       h('button', { class: 'btn primary', type: 'button', onclick: test }, SP.icon('play'), 'Power on and test'),
-      h('button', { class: 'btn', type: 'button', onclick: () => { cables.length = 0; armed = null; say('All cables removed.'); changed(); draw(); } }, 'Unplug everything'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { if (cfg.onUnplug) cfg.onUnplug(cables.length); cables.length = 0; armed = null; say('All cables removed.'); changed(); draw(); } }, 'Unplug everything'),
+      h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onclick: (e) => { probe = !probe; armed = null; e.currentTarget.setAttribute('aria-pressed', String(probe)); e.currentTarget.classList.toggle('on', probe); svg.classList.toggle('probing', probe); say(probe ? 'Probe is on. Tap any socket to see whether signal is present there. Tap Probe again to go back to cabling.' : 'Probe is off. Back to cabling.'); draw(); } }, 'Probe'),
       cfg.hints ? h('button', { class: 'btn', type: 'button', onclick: () => { say('Hint: ' + cfg.hints[hintI % cfg.hints.length]); hintI++; if (cfg.onHint) cfg.onHint(); } }, 'Hint') : null,
       status);
     if (cfg.sandbox) {
@@ -267,7 +280,7 @@
       report);
     draw();
     return { test };
-  } };
+  }, check: (cfg) => evaluate(cfg.devices.map((d) => Object.assign({}, d)), cfg.cables || [], cfg).issues };
 
   SP.viewSandbox = function (root) {
     const saved = SP.store.data.sandbox;

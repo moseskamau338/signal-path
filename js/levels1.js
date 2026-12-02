@@ -113,7 +113,7 @@
 
   const beep = (f) => () => SP.audio.beep(f, 1.1);
   const bands = ['Bass, below 250 Hz', 'Mids, 250 Hz to 2 kHz', 'Upper mids, 2 to 6 kHz', 'Highs, above 6 kHz'];
-  const freqMap = (root, api) => SP.choice(root, api, [
+  const freqMap = SP.quiz([
     { prompt: 'Play the sound. Which band is it in?', sound: beep(90), options: bands, answer: 0, why: 'That was 90 Hz. Bass is where kick drums and bass guitars live. You feel it as much as hear it.' },
     { prompt: 'Play the sound. Which band is it in?', sound: beep(1000), options: bands, answer: 1, why: 'That was 1 kHz, right in the middle. Most of the body of a voice and of instruments sits in the mids.' },
     { prompt: 'Play the sound. Which band is it in?', sound: beep(3500), options: bands, answer: 2, why: 'That was 3.5 kHz. Our ears are most sensitive here, and it is where feedback most often squeals.' },

@@ -29,13 +29,7 @@
     root.append(h('div', { class: 'panel' }, h('h3', {}, 'Click the boxes in the order the signal passes through them'), tiles, built, fb));
   }
 
-  const wire = (cfg) => (root, api) => {
-    let fails = 0, hints = 0;
-    SP.wiring.mount(root, Object.assign({}, cfg, {
-      onHint() { hints++; },
-      onTest(r) { if (r.issues.length) fails++; else setTimeout(() => api.complete(fails + hints === 0 ? 3 : fails + hints <= 3 ? 2 : 1), 1800); },
-    }));
-  };
+  const wire = SP.wire;
 
   SP.stages.push({
     title: 'Signal flow', blurb: 'Every system, from a school hall to a stadium, is the same chain of boxes. Learn the chain once and you can wire anything.',
@@ -46,38 +40,17 @@
       { id: 'rig1', title: 'Wire a small room', xp: 80, project: true, terms: ['powered', 'daisy'],
         takeaway: 'You could also have linked one speaker to the other through THRU. Both are right. THRU passes on a copy of whatever comes in.',
         brief: '<p>A meeting room needs one microphone and music from a laptop, played through two powered speakers. Powered speakers have the amplifier built in, so they take line level straight from the mixer.</p><p>Plug everything in, then power on and test. Filled sockets are outputs, hollow sockets are inputs. You can drag the boxes to tidy up.</p>',
-        mount: wire({ height: 470, devices: [
-          { id: 'mic', kind: 'mic', x: 40, y: 50, name: 'Speech mic' }, { id: 'lap', kind: 'laptop', x: 30, y: 220 }, { id: 'mx', kind: 'mixer', x: 270, y: 60 },
-          { id: 'L', kind: 'ptop', x: 760, y: 60, name: 'Left speaker' }, { id: 'R', kind: 'ptop', x: 940, y: 60, name: 'Right speaker' }],
-          hints: ['Start at the source. Mic OUT goes to any mixer channel.', 'The laptop has two outputs, left and right. Give each one its own mixer channel.', 'Mixer MAIN L feeds the left speaker IN, and MAIN R feeds the right speaker IN.'] }) },
+        mount: wire(SP.rigs.rig1) },
       { id: 'rig2', title: 'Wire a passive system', xp: 100, project: true, terms: ['passive', 'ohm'],
         takeaway: 'One 8 Ω speaker per channel is an easy load. Stage 6 covers what happens when you hang more speakers on one channel.',
         brief: '<p>This hall has passive speakers, which have no amplifier inside. The mixer’s line-level output must go through a power amp first, and only speaker cables run from the amp to the speakers.</p><p>Two sources this time: a wired mic and a wireless mic receiver. The audience needs to hear both from both speakers.</p>',
-        mount: wire({ height: 560, devices: [
-          { id: 'mic', kind: 'mic', x: 40, y: 40, name: 'Pulpit mic' }, { id: 'wl', kind: 'wireless', x: 20, y: 170 }, { id: 'mx', kind: 'mixer', x: 250, y: 40 },
-          { id: 'amp', kind: 'amp2', x: 700, y: 70 }, { id: 'L', kind: 'top', x: 690, y: 330, name: 'Left top' }, { id: 'R', kind: 'top', x: 900, y: 330, name: 'Right top' }],
-          hints: ['Both mic sources go into mixer channels.', 'Mixer MAIN L goes to amp IN A, and MAIN R goes to amp IN B. These are line-level XLR cables.', 'Amp OUT A goes to the left top IN, and OUT B to the right top IN. These are Speakon cables.'] }) },
+        mount: wire(SP.rigs.rig2) },
       { id: 'rig3', title: 'Subs and tops', xp: 140, project: true, terms: ['bands2'],
         takeaway: 'This is a “bi-amped” system, the layout behind most mid-sized PA rigs. Add more amps and speakers and the pattern stays the same.',
         brief: '<p>Bigger systems split the work. Subwoofers handle the bass and “tops” handle everything else, each with its own amplifier. A <b>crossover</b> does the splitting: full-range signal goes in, and it comes out as separate LOW and HIGH outputs.</p><p>Wire the full rig. Each side (A and B) of the crossover takes one mixer output. LOW outputs feed the sub amp, HIGH outputs feed the top amp.</p>',
-        mount: wire({ height: 640, requireXover: true, devices: [
-          { id: 'mic', kind: 'mic', x: 20, y: 40, name: 'Lead vocal' }, { id: 'lap', kind: 'laptop', x: 10, y: 170, name: 'Playback laptop' }, { id: 'mx', kind: 'mixer', x: 180, y: 30 },
-          { id: 'xo', kind: 'xover', x: 690, y: 40 }, { id: 'a1', kind: 'amp2', x: 500, y: 250, name: 'Sub amp' }, { id: 'a2', kind: 'amp2', x: 820, y: 250, name: 'Top amp' },
-          { id: 's1', kind: 'sub', x: 330, y: 440, name: 'Left sub' }, { id: 's2', kind: 'sub', x: 500, y: 440, name: 'Right sub' }, { id: 't1', kind: 'top', x: 760, y: 420, name: 'Left top' }, { id: 't2', kind: 'top', x: 930, y: 420, name: 'Right top' }],
-          hints: ['Get the mic and both laptop outputs into the mixer first.', 'Mixer MAIN L goes to crossover IN A, and MAIN R to IN B.', 'LOW A and LOW B go to the two inputs of the sub amp. HIGH A and HIGH B go to the top amp.', 'Each amp output drives one speaker: sub amp to the subs, top amp to the tops.'] }) },
+        mount: wire(SP.rigs.rig3) },
     ],
   });
-
-  SP.upcoming = [
-    ['Stage 4: Gain structure', 'Setting the level at every step of the chain so the system is neither hissy nor distorted. Meters, headroom and clipping, with a channel strip you set up by ear and by eye.'],
-    ['Stage 5: The mixer', 'EQ, aux sends, monitors, effects and groups. Project: mix a full service or band from a line check to the last song.'],
-    ['Stage 6: Amps and speakers', 'Ohms, watts, series and parallel wiring, bridging, and matching any amp to any set of speakers. Multi-amp rigs of every size.'],
-    ['Stage 7: Rooms and outdoors', 'Feedback and how to ring it out, speaker placement, delay speakers, power and generators.'],
-    ['Stage 8: Professional practice', 'Digital mixers, wireless frequency planning, system tuning and working from a stage plot.'],
-    ['Fault-finding missions', 'A working system with one hidden fault. Trace it methodically against the clock.'],
-    ['Ear-training gym', 'Name the frequency that is feeding back. Spot a 3 dB change. Short daily drills.'],
-    ['Certificates', 'Four practical exams, from Volunteer to System Tech, each with a printable certificate.'],
-  ];
 
   SP.glossary = {
     frequency: ['Frequency', 'How many times per second a sound wave repeats. Heard as pitch: low numbers are bass, high numbers are treble.', 'The clock rate of the signal.'],

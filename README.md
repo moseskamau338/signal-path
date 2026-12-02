@@ -2,16 +2,27 @@
 
 A free, hands-on course in live sound engineering for complete beginners. Each level puts gear on the screen: you connect cables, change settings and hear the result.
 
-## What is in this version
+## What is in it
 
-- **Stage 1, What sound is:** frequency, loudness, decibels, and a tone-matching ear project.
-- **Stage 2, Signal as data:** mic, line and speaker level; balanced cables; connectors; a cable-choice project.
-- **Stage 3, Signal flow:** the signal chain and three wiring projects (powered speakers, a passive system, and subs and tops with a crossover and two amps).
-- **Sandbox:** an open bench with every piece of gear. Combine any number of mixers, processors, amps and speakers. The test reports what plays, what is silent, and the load on each amp channel.
+Eight stages, 31 levels, each ending in a hands-on project:
+
+1. **What sound is:** frequency, loudness, decibels, matching tones by ear.
+2. **Signal as data:** mic, line and speaker level; balanced cables; connectors.
+3. **Signal flow:** the chain, then wiring powered, passive and bi-amped systems.
+4. **Gain structure:** clipping, hiss and headroom, with a line check across three channels.
+5. **The mixer:** channel strip anatomy, fixing problems with EQ, monitors, balancing a band.
+6. **Amps and speakers:** ohms, series and parallel, power matching, multi-speaker rigs.
+7. **Rooms and outdoors:** feedback, ringing out, delay speakers, generators and safety.
+8. **Professional practice:** digital desks and audio networks, wireless planning, system tuning, a full festival patch.
+
+Also included:
+
+- **Fault-finding missions:** four working systems with hidden faults, traced with a signal probe.
+- **Ear-training gym:** three repeatable drills with personal bests.
+- **Certificates:** four timed exams (Volunteer, Operator, Engineer, System Tech) with printable certificates. These are course records, not accredited qualifications.
+- **Sandbox:** an open bench with every piece of gear, a probe, and a load report for every amp channel.
 - **Glossary** that unlocks as you learn, with IT analogies.
 - Progress saved in the browser, with a downloadable save file.
-
-Stages 4 to 8, fault-finding missions, ear training and certificates are listed in the app under "Still to come".
 
 ## Run it
 
@@ -31,6 +42,8 @@ Then open http://localhost:8000.
 ## Adding gear
 
 Gear is data. Add an entry to `GEAR` in `js/wiring.js` (size, sockets, and a `route` function saying how inputs reach outputs) and it appears in the sandbox and can be used in any level.
+
+Rigs for levels, missions and exams live in `js/rigs.js`, each with a known-good solution that the test suite can check with `SP.wiring.check`.
 
 ## Credits
 

@@ -4,7 +4,7 @@
   const INK = '#191e23', INK2 = '#4b4f48', MIC = '#1c7a59', LINE = '#c27a00', BAD = '#b3311c';
   const lv = ['Mic level (a few thousandths of a volt)', 'Line level (about one volt)', 'Speaker level (tens of volts, real power)'];
 
-  const levels = (root, api) => SP.choice(root, api, [
+  const levels = SP.quiz([
     { prompt: 'The output of a vocal microphone', options: lv, answer: 0, why: 'A mic turns air movement into a tiny voltage. It needs a preamp before anything else can use it.' },
     { prompt: 'The main output of a mixer', options: lv, answer: 1, why: 'A mixer lifts everything to line level and sends line level out.' },
     { prompt: 'The output terminals of a power amplifier', options: lv, answer: 2, why: 'An amp’s whole job is to turn line level into enough power to move speaker cones.' },
@@ -80,7 +80,7 @@
   const names = ['XLR', 'Quarter-inch jack, two rings (TRS)', 'Quarter-inch jack, one ring (TS)', 'Speakon', 'RCA (phono)', '3.5 mm mini-jack'];
   const pick = (...i) => i.map((n) => names[n]);
 
-  const connectors = (root, api) => SP.choice(root, api, [
+  const connectors = SP.quiz([
     { prompt: 'What is this connector?', art: xlr(true), options: pick(0, 3, 4, 1), answer: 0, why: 'Three pins in a round shell: XLR, the standard for microphones and balanced line signals. It locks in place.' },
     { prompt: 'This XLR has pins. Is it an output or an input?', art: xlr(true), options: ['Output: signal comes out of pins', 'Input: signal goes into pins'], answer: 0, why: 'On equipment, pins point the way the signal flows. Pins are outputs, holes are inputs.' },
     { prompt: 'What is this connector?', art: jack(2), options: pick(2, 1, 5, 4), answer: 1, why: 'Two black rings split the plug into three contacts: tip, ring and sleeve. Three contacts means it can carry a balanced signal.' },
@@ -93,7 +93,7 @@
 
   const cab = ['XLR mic cable (balanced)', 'TRS jack cable (balanced)', 'TS instrument cable (unbalanced)', 'Speakon speaker cable', 'Mini-jack to two jacks (stereo breakout)', 'Do not connect these'];
   const job = (prompt, answer, why) => ({ prompt, options: cab, answer, why });
-  const cables = (root, api) => SP.choice(root, api, [
+  const cables = SP.quiz([
     job('Vocal microphone to a mixer channel, 8 m', 0, 'Mic signals are tiny, so they always travel on balanced XLR.'),
     job('Mixer main output (XLR) to a power amp input, 15 m', 0, 'Line level over a long run: balanced XLR keeps the hum out.'),
     job('Power amp output to a passive speaker', 3, 'Speaker level needs thick wire and a locking Speakon.'),
