@@ -245,7 +245,23 @@ input[type=range].v{writing-mode:vertical-lr;direction:rtl;width:30px;height:170
 
 .panel > h3 + canvas,.panel > h3 + .geq{margin-top:16px}
 
-.bend{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5;cursor:move;touch-action:none;opacity:.6;transition:opacity .15s}
-.bend:hover,.bend.set{opacity:1}
-.bend.set{fill:var(--ink)}
-.bench.probing .bend{display:none}
+/* Cable organisation */
+.cable{stroke-linejoin:round}
+.cable.on{stroke-width:7}
+.cable.dim,.ctag.dim{opacity:.3}
+.port.sel .sock{stroke-width:6}
+.wp{fill:var(--ink);stroke:var(--sheet);stroke-width:2;cursor:move;touch-action:none}
+.wp.add{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5;opacity:.85}
+.wp.add:hover{opacity:1;fill:var(--line-t)}
+.ctag{pointer-events:none}
+.ctag rect{fill:var(--sheet);stroke:var(--ink);stroke-width:1.2}
+.ctag text{font:600 11px var(--body);text-anchor:middle;fill:var(--ink);letter-spacing:.02em}
+.cable-tools{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:var(--paper);border-top:1.5px solid var(--ink);min-height:56px}
+.ct-name{font-weight:600;margin-right:6px}
+.seg{display:inline-flex}
+.seg .btn{border-radius:0;margin-left:-1.5px}
+.seg .btn:first-child{border-radius:6px 0 0 6px;margin-left:0}.seg .btn:last-child{border-radius:0 6px 6px 0}
+.seg .btn:focus-visible{position:relative;z-index:1}
+input.ct-label{padding:7px 10px;font-size:.95rem;width:170px}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.danger:hover{background:var(--bad-t)}

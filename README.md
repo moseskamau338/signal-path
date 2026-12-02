@@ -21,6 +21,7 @@ Also included:
 - **Ear-training gym:** three repeatable drills with personal bests.
 - **Certificates:** four timed exams (Volunteer, Operator, Engineer, System Tech) with printable certificates. These are course records, not accredited qualifications.
 - **Sandbox:** an open bench with every piece of gear, a probe, and a load report for every amp channel.
+- **Cable organisation** on every bench: select a cable to trace it, drag it to add as many bends as you like, choose curved, straight or square runs, and add a tape label.
 - **Glossary** that unlocks as you learn, with IT analogies.
 - Progress saved in the browser, with a downloadable save file.
 
