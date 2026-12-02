@@ -125,7 +125,7 @@
       h('div', {},
         h('h1', {}, 'Learn live sound by plugging things in'),
         h('p', {}, 'No background needed. Each level puts gear in front of you: connect it, turn it up, and hear what you did. Start with what sound is and work up to running a full system.'),
-        h('p', { style: 'margin-top:22px' }, h('a', { class: 'btn primary', href: next ? '#/level/' + next.id : '#/sandbox' }, SP.icon('play'), next ? (mem.xp ? 'Continue: ' : 'Start: ') + next.title : 'Open the sandbox'))),
+        h('p', { style: 'margin-top:22px' }, h('a', { class: 'btn primary', href: next ? '#level-' + next.id : '#sandbox' }, SP.icon('play'), next ? (mem.xp ? 'Continue: ' : 'Start: ') + next.title : 'Open the sandbox'))),
       h('div', { class: 'legend' },
         h('h3', {}, 'Three colours to remember'),
         h('ul', {},
@@ -142,7 +142,7 @@
             h('span', { class: 'ttl' }, l.title),
             h('span', { class: 'meta' }, d ? SP.stars(d.stars) : open ? (l.project ? 'Project' : 'Lesson') + ' · ' + l.xp + ' XP' : 'Locked')];
           return h('li', { class: open ? 'open' : '' }, open
-            ? h('a', { class: 'node ' + (d ? 'done' : 'open'), href: '#/level/' + l.id }, inner)
+            ? h('a', { class: 'node ' + (d ? 'done' : 'open'), href: '#level-' + l.id }, inner)
             : h('span', { class: 'node locked', 'aria-label': l.title + ', locked' }, inner));
         }))));
     });
@@ -155,11 +155,11 @@
   function viewLevel(id) {
     setNav('course');
     const all = SP.levels(); const level = all.find((l) => l.id === id);
-    if (!level || !SP.unlocked(level)) { location.hash = '#/'; return; }
+    if (!level || !SP.unlocked(level)) { location.hash = '#course'; return; }
     const si = SP.stages.indexOf(level.stage), li = level.stage.levels.indexOf(level);
     const root = app();
     const area = h('div', {});
-    root.append(h('a', { class: 'crumb', href: '#/' }, SP.icon('back', 16), 'Stage ' + (si + 1) + ': ' + level.stage.title),
+    root.append(h('a', { class: 'crumb', href: '#course' }, SP.icon('back', 16), 'Stage ' + (si + 1) + ': ' + level.stage.title),
       h('h2', {}, (si + 1) + '.' + (li + 1) + ' ' + level.title),
       h('div', { class: 'brief', html: level.brief }), area);
     let finished = false;
@@ -178,8 +178,8 @@
           fresh.length ? h('p', {}, 'Added to your glossary: ' + fresh.map((t) => SP.glossary[t][0]).join(', ') + '.') : null,
           level.takeaway ? h('p', {}, level.takeaway) : null,
           h('div', { class: 'row' },
-            nx ? h('a', { class: 'btn primary', href: '#/level/' + nx.id }, 'Next: ' + nx.title, SP.icon('arrow')) : h('a', { class: 'btn primary', href: '#/sandbox' }, 'Try the sandbox', SP.icon('arrow')),
-            h('a', { class: 'btn', href: '#/' }, 'Back to the course')));
+            nx ? h('a', { class: 'btn primary', href: '#level-' + nx.id }, 'Next: ' + nx.title, SP.icon('arrow')) : h('a', { class: 'btn primary', href: '#sandbox' }, 'Try the sandbox', SP.icon('arrow')),
+            h('a', { class: 'btn', href: '#course' }, 'Back to the course')));
         root.append(panel); panel.focus({ preventScroll: true }); panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
       },
     });
@@ -230,11 +230,11 @@
   function route() {
     SP.cleanup.splice(0).forEach((f) => { try { f(); } catch (e) { /* ignore */ } });
     const root = app(); root.textContent = '';
-    const p = location.hash.replace(/^#\/?/, '').split('/');
-    if (p[0] === 'level') viewLevel(p[1]);
-    else if (p[0] === 'sandbox') { setNav('sandbox'); SP.viewSandbox(root); }
-    else if (p[0] === 'glossary') viewGlossary();
-    else if (p[0] === 'settings') viewSettings();
+    const p = location.hash.slice(1);
+    if (p.indexOf('level-') === 0) viewLevel(p.slice(6));
+    else if (p === 'sandbox') { setNav('sandbox'); SP.viewSandbox(root); }
+    else if (p === 'glossary') viewGlossary();
+    else if (p === 'save') viewSettings();
     else viewMap();
     window.scrollTo(0, 0);
   }
