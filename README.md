@@ -27,25 +27,42 @@ Also included:
 
 ## Run it
 
-It is a static site with no build step. Serve the folder with any web server:
+Built with Svelte 5 and Vite. You need Node 20 or newer.
 
-    python3 -m http.server 8000
+    npm install
+    npm run dev
 
-Then open http://localhost:8000.
+Then open the address Vite prints (usually http://localhost:5173).
+
+Other commands:
+
+- `npm run build` writes the finished site to `dist/`.
+- `npm run preview` serves that build locally.
+- `npm run check` verifies that every rig's reference wiring still produces a working system.
 
 ## Publish on GitHub Pages
 
-1. Push this folder to a public GitHub repository.
-2. In the repository, open Settings, then Pages.
-3. Under "Build and deployment", choose "Deploy from a branch", branch `main`, folder `/ (root)`, and save.
-4. After a minute the site is live at `https://<your-username>.github.io/<repo-name>/`.
+The workflow in `.github/workflows/deploy.yml` builds and deploys the site on every push to `main`.
+
+One-time set-up: in the repository, open Settings, then Pages, and under "Build and deployment" set **Source** to **GitHub Actions**.
+
+The site is then live at `https://<your-username>.github.io/<repo-name>/`. Asset paths are relative, so it works under any address.
+
+## How the code is organised
+
+- `src/App.svelte`: the shell, navigation and routing (plain hashes such as `#level-wave`).
+- `src/views/`: one component per screen (course map, level, sandbox, gym, certificates, glossary, save).
+- `src/levels/`: one component per kind of level. `index.js` maps a level's `kind` to its component.
+- `src/components/`: shared pieces. `Bench.svelte` is the wiring bench used by projects, missions, exams and the sandbox.
+- `src/lib/course.js`: all course content: stages, levels, quiz questions, drawings.
+- `src/lib/gear.js`: the gear catalogue and the signal simulator. Plain JavaScript, no Svelte.
+- `src/lib/rigs.js`: every wiring layout, each with a known-good solution.
+- `src/lib/state.svelte.js`: save data (browser storage), route and toasts.
 
 ## Adding gear
 
-Gear is data. Add an entry to `GEAR` in `js/wiring.js` (size, sockets, and a `route` function saying how inputs reach outputs) and it appears in the sandbox and can be used in any level.
-
-Rigs for levels, missions and exams live in `js/rigs.js`, each with a known-good solution that the test suite can check with `SP.wiring.check`.
+Gear is data. Add an entry to `GEAR` in `src/lib/gear.js` (size, sockets, and a `route` function saying how inputs reach outputs) and it appears in the sandbox and can be used in any level.
 
 ## Credits
 
-Typeface: Barlow by Jeremy Tribby, SIL Open Font License (see `fonts/OFL-LICENSE.txt`).
+Typeface: Barlow by Jeremy Tribby, SIL Open Font License (see `src/assets/fonts/OFL-LICENSE.txt`).

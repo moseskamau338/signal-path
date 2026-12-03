@@ -7,4 +7,4 @@ World: the tech rider and the service-manual diagram. Paper ground, ink line art
 - **Palette:** paper `#f4f0e6`, sheet `#fcfaf4`, ink `#191e23`, secondary ink `#4b4f48`, shell `#16282c`, error `#b3311c`.
 - **Type:** Barlow Condensed 600/700 uppercase for headings (the voice of panel legends), Barlow 400 to 700 for text. Self-hosted. Tabular numerals.
 - **Motion:** one authored moment, signal pulses travelling along live cables on test. Everything else is quick state feedback. Reduced-motion is respected.
-- **Rules:** no emoji or glyph icons (icons are authored SVG in `SP.icon`), no kicker labels above headings, no one-sided accent bars, no modals for level completion.
+- **Rules:** no emoji or glyph icons (icons are authored SVG in `src/components/Icon.svelte`), no kicker labels above headings, no one-sided accent bars, no modals for level completion.

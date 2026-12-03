@@ -1,0 +1,18 @@
+{
+  "name": "signal-path",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Signal Path: a free, hands-on course in live sound engineering",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "node scripts/check-rigs.mjs"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.60.0",
+    "vite": "^8.4.1"
+  }
+}
