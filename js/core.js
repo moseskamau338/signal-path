@@ -211,7 +211,7 @@
       h('dl', { class: 'gloss' }, keys.map((k) => {
         const [t, d, it] = SP.glossary[k]; const got = mem.terms.includes(k);
         return h('div', { class: got ? '' : 'lockd' }, h('dt', {}, got ? t : t + ' (locked)'),
-          got ? [h('dd', {}, d), it ? h('dd', { class: 'it' }, 'In IT terms: ' + it) : null] : null);
+          got ? [h('dd', {}, d), it ? h('dd', { class: 'it' }, 'In everyday terms: ' + it) : null] : null);
       })));
   }
 
